@@ -127,7 +127,7 @@
       </div>
     </section>
 
-    <!-- 折扣規則橫幅列（1:1 對齊附圖） -->
+    <!-- 折扣規則橫幅列 -->
     <section class="rounded-2xl px-4 py-3 bg-[#F4EEE5] border border-[#E5DBCE] flex flex-wrap items-center justify-between gap-3 text-xs">
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-bold text-[#5C4E40]">折扣規則：</span>
@@ -138,6 +138,28 @@
         <a href="https://lovefood.openpoint.com.tw/" target="_blank" rel="noopener" class="underline hover:text-[#4A3F35]">7-11 官方 ↗</a>
         <a href="https://friendlycat.app/" target="_blank" rel="noopener" class="underline hover:text-[#4A3F35]">friendlycat ↗</a>
         <a href="https://stamp.family.com.tw/maps" target="_blank" rel="noopener" class="underline hover:text-[#4A3F35]">全家地圖 ↗</a>
+      </div>
+    </section>
+
+    <!-- 7-ELEVEN i珍食 一鍵快捷跳轉區 -->
+    <section id="sevenShortcut" class="card-milk rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FBFDF9] border-[#D3DEC9]">
+      <div class="space-y-1">
+        <div class="flex items-center flex-wrap gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold pill-711">7-ELEVEN i珍食</span>
+          <span class="text-xs font-bold text-[#4A3F35]">一鍵帶座標跳轉查詢</span>
+          <span id="copyToast" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#EBF0E8] text-[#4C6345]">✅ 已複製座標！</span>
+        </div>
+        <p class="text-[11px] text-[#7D6E5D]">
+          因 7-11 官方介面需登入驗證，點擊右側按鈕會自動複製目前座標（<span id="coordPreview">25.0329, 121.4342</span>）並開啟查詢頁，方便直接貼上搜尋附近門市。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="openWithCoords('https://lovefood.openpoint.com.tw/')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#4C6345] hover:bg-[#3B4E35] text-white transition">
+          📋 複製座標 ＆ 開啟 7-11 官方 ↗
+        </button>
+        <button onclick="openWithCoords('https://friendlycat.app/')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-[#C7D6BE] text-[#4C6345] hover:bg-[#F2F6EF] transition">
+          🗺️ 開啟 friendlycat 整合站 ↗
+        </button>
       </div>
     </section>
 
@@ -241,6 +263,23 @@
     let fetchedStores = [];
     let useDemoMode = false;
 
+    function updateCoordPreview() {
+      document.getElementById("coordPreview").textContent = `${currentCoords.lat.toFixed(4)}, ${currentCoords.lng.toFixed(4)}`;
+    }
+
+    async function openWithCoords(url) {
+      const coordText = `${currentCoords.lat.toFixed(6)}, ${currentCoords.lng.toFixed(6)}`;
+      try {
+        await navigator.clipboard.writeText(coordText);
+        const toast = document.getElementById("copyToast");
+        toast.classList.remove("hidden");
+        setTimeout(() => toast.classList.add("hidden"), 2500);
+      } catch (e) {
+        // 若瀏覽器阻擋剪貼簿，仍正常開啟目標網站
+      }
+      window.open(url, "_blank", "noopener");
+    }
+
     function haversineKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -251,7 +290,6 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    // 過濾半形與全形門牌號碼，保留路段周邊
     function maskAddress(addr = "") {
       if (!addr) return "附近區域（隱私模式未顯示門牌）";
       return addr.replace(/[0-9０-９\-－之]+號.*$/, "附近（隱私模式未顯示門牌）");
@@ -396,6 +434,7 @@
     }
 
     async function loadData() {
+      updateCoordPreview();
       renderLandmarks();
       const subtitle = document.getElementById("listSubtitle");
 
@@ -457,7 +496,7 @@
       if (filtered.length === 0) {
         listEl.innerHTML = `
           <div class="md:col-span-2 card-milk rounded-2xl p-8 text-center text-sm text-[#8A7B6A]">
-            目前條件下無符合門市，請試著調大「搜尋半徑」，或點右上角切至「示範預覽」查看完整 7-ELEVEN＋全家排版。
+            目前條件下無符合門市，請試著調大「搜尋半徑」、使用上方 7-11 一鍵跳轉按鈕，或切至「示範預覽」查看完整排版。
           </div>`;
         return;
       }
@@ -579,7 +618,7 @@
     document.getElementById("limitFilter").addEventListener("change", renderCards);
 
     requestLocation();
-    setInterval(renderCards, 60 * 1000); // 每分鐘自動更新 8 折 ➝ 65 折倒數
+    setInterval(renderCards, 60 * 1000);
     setInterval(loadData, 30 * 60 * 1000);
   </script>
 </body>
