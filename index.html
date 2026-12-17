@@ -3,892 +3,239 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>乞討大隊｜i珍食 ＆ 友善食光 附近即期品查詢</title>
-  <!-- Tailwind CSS -->
+  <title>拾光惜食｜i珍食 ＆ 友善食光 附近即期品查詢</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans TC -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg-oat: #F7F3EE;
-      --surface-card: #FFFFFF;
-      --border-warm: #E6DDD3;
-      --accent-caramel: #A68A6E;
-      --accent-caramel-dark: #8C6F56;
-      --tag-latte: #EDE5DC;
-      --text-espresso: #4A3B32;
-      --text-mocha: #7A685B;
-      --brand-711: #7A8B71;
-      --brand-family: #6B8299;
-    }
-
     body {
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
-      background-color: var(--bg-oat);
-      color: var(--text-espresso);
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #F7F3EE;
+      color: #4A3F35;
     }
-
-    /* 奶茶色柔和載入動畫 */
-    .skeleton {
-      background: linear-gradient(90deg, #EFE9E1 25%, #F8F5F0 50%, #EFE9E1 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.6s infinite;
+    .card-milk {
+      background-color: #FFFFFF;
+      border: 1px solid #EAE2D7;
+      box-shadow: 0 4px 16px rgba(138, 114, 92, 0.06);
     }
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
+    .btn-caramel {
+      background-color: #A68A6E;
+      color: #FFFFFF;
+      transition: all 0.2s ease;
     }
-
-    /* 隱藏水平捲動條但保留滑動 */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    .btn-caramel:hover {
+      background-color: #8C6F56;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    .btn-caramel:disabled {
+      background-color: #CBBBA8;
+      cursor: not-allowed;
+    }
+    .badge-711 {
+      background-color: #EBF0E8;
+      color: #55664D;
+      border: 1px solid #D1DACB;
+    }
+    .badge-family {
+      background-color: #E9EFF4;
+      color: #4E6780;
+      border: 1px solid #CBD8E4;
     }
   </style>
 </head>
-<body class="min-h-screen antialiased pb-14 selection:bg-[#EDE5DC] selection:text-[#4A3B32]">
-
-  <!-- Toast 訊息提示框 (取代 alert) -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300 pointer-events-none">
-    <div class="bg-[#4A3B32]/95 text-[#F7F3EE] text-xs sm:text-sm font-medium px-5 py-3 rounded-2xl shadow-lg flex items-center gap-2 backdrop-blur-sm border border-[#7A685B]/30">
-      <span id="toastIcon">☕</span>
-      <span id="toastMsg">已完成</span>
-    </div>
-  </div>
-
-  <!-- 頂部導覽列 -->
-  <header class="bg-[#F7F3EE]/90 backdrop-blur-md border-b border-[#E6DDD3] sticky top-0 z-40">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-2xl bg-[#A68A6E] flex items-center justify-center text-[#F7F3EE] font-semibold text-base shadow-sm shrink-0">
-          乞
-        </div>
-        <div class="truncate">
-          <h1 class="text-base sm:text-lg font-bold tracking-wide text-[#4A3B32] truncate">
-            乞討大隊｜即期品查詢
-          </h1>
-          <p class="text-[11px] sm:text-xs text-[#7A685B] truncate">i珍食 ＆ 友善食光・溫柔生活選物誌</p>
-        </div>
+<body class="min-h-screen pb-16">
+  <!-- 頂部導覽 -->
+  <header class="bg-[#EFE9E1] border-b border-[#E3D9CC] sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold text-[#4A3F35] flex items-center gap-2">
+          <span>🥐</span> 拾光惜食｜附近即期品查詢
+        </h1>
+        <p class="text-xs text-[#7D6E5D]">7-ELEVEN i珍食 ＆ 全家友善食光</p>
       </div>
-
-      <!-- 獨立手動刷新與分享按鈕 -->
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="manualRefreshBtn" type="button"
-                class="px-3.5 py-2 rounded-xl bg-white hover:bg-[#EDE5DC]/70 active:scale-95 text-[#4A3B32] border border-[#E6DDD3] text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
-          <span id="refreshIcon" class="inline-block text-[#A68A6E]">↻</span>
-          <span>手動刷新</span>
-        </button>
-        <button id="shareBtn" type="button"
-                class="px-3.5 py-2 rounded-xl bg-[#8C6F56] hover:bg-[#7A685B] active:scale-95 text-[#F7F3EE] text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
-          <span>📋</span>
-          <span class="hidden sm:inline">複製分享摘要</span>
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-[#D8CBB9] text-[#6B5A49] hover:bg-[#F5EFE6] transition flex items-center gap-1">
+          <span>🔄</span> 手動刷新
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-5">
-
-    <!-- 1. 定位授權主區塊 + 預覽環境溫和提示卡 -->
-    <section class="bg-white rounded-3xl p-4 sm:p-6 border border-[#E6DDD3] shadow-sm space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-        <button id="locateBtn" type="button"
-                class="flex-1 py-3.5 px-5 rounded-2xl bg-[#A68A6E] hover:bg-[#8C6F56] active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2">
-          <span class="text-lg">📍</span>
-          <span>授權定位並搜尋附近門市</span>
-        </button>
-        <div id="locationStatusPill" class="px-4 py-3 rounded-2xl bg-[#F7F3EE] border border-[#E6DDD3] text-xs text-[#4A3B32] flex items-center gap-2 shrink-0">
-          <span id="locDot" class="w-2.5 h-2.5 rounded-full bg-[#A68A6E] shrink-0"></span>
-          <span id="locText" class="font-medium">正在嘗試自動取得目前定位…</span>
+  <main class="max-w-4xl mx-auto px-4 mt-5 space-y-5">
+    <!-- 定位控制卡片 -->
+    <section class="card-milk rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-[#4A3F35]">📍 目前定位狀態</h2>
+          <p id="locationStatus" class="text-xs text-[#7D6E5D] mt-1">正在自動嘗試取得你的目前位置...</p>
         </div>
+        <button id="locateBtn" class="btn-caramel px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm flex items-center justify-center gap-2 shrink-0">
+          <span>📍</span> 授權定位並搜尋附近門市
+        </button>
       </div>
 
-      <!-- 預覽環境限制提示卡（被阻擋或定位失敗時自動顯示） -->
-      <div id="previewNotice" class="hidden rounded-2xl bg-[#F5EFE8] border border-[#E0D4C6] p-4 space-y-3">
-        <div class="flex items-start gap-2.5">
-          <span class="text-base mt-0.5">🌿</span>
-          <div class="space-y-1">
-            <p class="text-xs sm:text-sm font-semibold text-[#4A3B32]">預覽環境限制說明</p>
-            <p id="previewNoticeText" class="text-xs text-[#7A685B] leading-relaxed">
-              預覽環境可能限制自動定位，若要在手機完整使用自動定位，請點擊下載 HTML 或以獨立視窗開啟，並透過 HTTPS 開啟。目前為您自動載入「新莊區」示範門市資料。
-            </p>
-          </div>
-        </div>
-        <!-- 一鍵切換大略地標（不要求精確門牌） -->
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <span class="text-[11px] font-medium text-[#7A685B]">快速切換大略區域：</span>
-          <button type="button" data-landmark="xinzhuang" class="landmark-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-[#4A3B32] border border-[#D8CBBF] hover:bg-[#EDE5DC] transition">新莊區周邊</button>
-          <button type="button" data-landmark="fujen" class="landmark-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-[#4A3B32] border border-[#D8CBBF] hover:bg-[#EDE5DC] transition">捷運輔大站周邊</button>
-          <button type="button" data-landmark="costco" class="landmark-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-[#4A3B32] border border-[#D8CBBF] hover:bg-[#EDE5DC] transition">新莊好市多周邊</button>
-          <button type="button" data-landmark="xinzhuang_mrt" class="landmark-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-[#4A3B32] border border-[#D8CBBF] hover:bg-[#EDE5DC] transition">捷運新莊站周邊</button>
+      <!-- 定位錯誤詳細診斷區（失敗時自動展開） -->
+      <div id="errorBox" class="hidden rounded-xl p-3.5 bg-[#FDF4F0] border border-[#ECCFC3] text-xs text-[#8A4A36] space-y-1">
+        <div class="font-bold flex items-center gap-1">⚠️ 無法取得 GPS 定位（診斷訊息）</div>
+        <div id="errorDetail"></div>
+      </div>
+
+      <!-- 座標與地標備案 -->
+      <div class="pt-3 border-t border-[#F0EAE1] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div id="coordDisplay" class="text-[#8A7B6A]">目前參考座標：尚未取得（預設顯示新莊區示範門市）</div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[#8A7B6A]">快速切換：</span>
+          <button onclick="setPresetLocation(25.0329, 121.4342, '新莊好市多附近')" class="px-2.5 py-1 rounded-lg bg-[#F4EFE8] hover:bg-[#E8DFD3] text-[#5C4E40]">新莊好市多</button>
+          <button onclick="setPresetLocation(25.0361, 121.4525, '捷運新莊站')" class="px-2.5 py-1 rounded-lg bg-[#F4EFE8] hover:bg-[#E8DFD3] text-[#5C4E40]">捷運新莊站</button>
+          <button onclick="setPresetLocation(25.0327, 121.4357, '捷運輔大站')" class="px-2.5 py-1 rounded-lg bg-[#F4EFE8] hover:bg-[#E8DFD3] text-[#5C4E40]">捷運輔大站</button>
+          <button onclick="setPresetLocation(25.0478, 121.5170, '台北車站')" class="px-2.5 py-1 rounded-lg bg-[#F4EFE8] hover:bg-[#E8DFD3] text-[#5C4E40]">台北車站</button>
         </div>
       </div>
     </section>
 
-    <!-- 2. 主內容雙欄佈局（手機單欄、桌面左側清單 + 右側雷達與折扣資訊） -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-      <!-- 右側輔助欄（手機置頂顯示即時折扣與篩選） -->
-      <aside class="lg:col-span-4 space-y-4 lg:order-2">
-
-        <!-- 即時折扣判斷（台灣時間 UTC+8） -->
-        <section class="bg-white rounded-3xl p-5 border border-[#E6DDD3] shadow-sm space-y-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="font-semibold text-[#4A3B32] text-sm flex items-center gap-1.5">
-              <span>🕰️</span> 即時折扣時段（台灣時間）
-            </h2>
-            <span id="liveClock" class="text-xs font-mono font-medium bg-[#EDE5DC] text-[#4A3B32] px-2.5 py-1 rounded-lg">
-              --:--:--
-            </span>
-          </div>
-
-          <div class="space-y-2.5">
-            <!-- 7-ELEVEN i珍食 -->
-            <div id="sevenBox" class="rounded-2xl p-3.5 border border-[#E6DDD3] bg-[#F9F6F2] transition">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-xs font-semibold text-[#5A6B52] flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#7A8B71]"></span>7-ELEVEN i珍食
-                </span>
-                <span id="sevenBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#7A8B71] text-white">判斷中</span>
-              </div>
-              <p id="sevenHeadline" class="text-xs sm:text-sm font-semibold text-[#4A3B32]">讀取中…</p>
-              <p id="sevenHint" class="text-[11px] text-[#7A685B] mt-1 leading-relaxed">10:00–17:00 與 20:00–03:00 為 65 折；19:00–19:59 為 8 折</p>
-            </div>
-
-            <!-- 全家友善食光 -->
-            <div class="rounded-2xl p-3.5 border border-[#D8E0E8] bg-[#F3F6F9]">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-xs font-semibold text-[#4E647A] flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#6B8299]"></span>全家 友善食光
-                </span>
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#6B8299] text-white">效期前 7h・7折</span>
-              </div>
-              <p class="text-xs sm:text-sm font-semibold text-[#4A3B32]">效期前 7 小時享 7 折</p>
-              <p class="text-[11px] text-[#7A685B] mt-1 leading-relaxed">依商品效期即時折價，庫存以現場為準</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- 相對距離雷達示意圖（溫柔奶茶色系 SVG） -->
-        <section class="bg-white rounded-3xl p-5 border border-[#E6DDD3] shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-[#4A3B32] text-sm flex items-center gap-1.5">
-              <span>🧭</span> 相對距離雷達圖
-            </h2>
-            <span class="text-[11px] text-[#7A685B]">半徑 1 公里內</span>
-          </div>
-
-          <div class="bg-[#F9F6F2] rounded-2xl p-3 border border-[#EDE5DC] flex flex-col items-center">
-            <svg id="radarSvg" viewBox="0 0 260 260" class="w-full max-w-[240px] h-auto" aria-label="附近門市相對距離雷達示意圖">
-              <!-- 背景同心圓（1000m / 666m / 333m） -->
-              <circle cx="130" cy="130" r="105" fill="#FFFFFF" stroke="#E6DDD3" stroke-width="1.2" />
-              <circle cx="130" cy="130" r="70" fill="none" stroke="#EDE5DC" stroke-width="1.2" stroke-dasharray="4 4" />
-              <circle cx="130" cy="130" r="35" fill="none" stroke="#EDE5DC" stroke-width="1.2" stroke-dasharray="4 4" />
-              <!-- 十字基準線 -->
-              <line x1="25" y1="130" x2="235" y2="130" stroke="#EFE9E1" stroke-width="1" />
-              <line x1="130" y1="25" x2="130" y2="235" stroke="#EFE9E1" stroke-width="1" />
-              <!-- 距離文字 -->
-              <text x="134" y="99" fill="#A68A6E" font-size="9">300m</text>
-              <text x="134" y="64" fill="#A68A6E" font-size="9">600m</text>
-              <text x="134" y="29" fill="#A68A6E" font-size="9">1km</text>
-              <!-- 動態門市標記點群組 -->
-              <g id="radarDots"></g>
-              <!-- 中心定位點 -->
-              <circle cx="130" cy="130" r="7" fill="#EDE5DC" />
-              <circle cx="130" cy="130" r="4" fill="#8C6F56" />
-            </svg>
-            <div class="flex items-center justify-center gap-4 mt-2 text-[11px] text-[#7A685B]">
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#7A8B71]"></span>7-ELEVEN</span>
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#6B8299]"></span>全家</span>
-              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#8C6F56]"></span>目前中心</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- 官方來源與誠實標註 -->
-        <section class="bg-[#F5EFE8] border border-[#E6DDD3] rounded-3xl p-4 space-y-3">
-          <p class="text-xs text-[#7A685B] leading-relaxed">
-            <strong class="text-[#4A3B32]">資料來源提示：</strong>受瀏覽器 CORS 政策限制，網頁目前展示為<strong>示範模擬資料</strong>。即時剩餘品項與價格，請點擊下方官方或公開整合站確認：
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <a href="https://lovefood.openpoint.com.tw/" target="_blank" rel="noopener noreferrer"
-               class="px-3 py-1.5 rounded-xl bg-[#7A8B71] hover:opacity-90 text-white text-[11px] font-medium transition flex items-center gap-1">
-              <span>7-ELEVEN i珍食</span><span aria-hidden="true">↗</span>
-            </a>
-            <a href="https://friendlycat.app/" target="_blank" rel="noopener noreferrer"
-               class="px-3 py-1.5 rounded-xl bg-[#A68A6E] hover:bg-[#8C6F56] text-white text-[11px] font-medium transition flex items-center gap-1">
-              <span>friendlycat.app</span><span aria-hidden="true">↗</span>
-            </a>
-            <a href="https://www.family.com.tw/" target="_blank" rel="noopener noreferrer"
-               class="px-3 py-1.5 rounded-xl bg-[#6B8299] hover:opacity-90 text-white text-[11px] font-medium transition flex items-center gap-1">
-              <span>全家友善食光</span><span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </section>
-      </aside>
-
-      <!-- 左側主內容：篩選器 + 最近 5 間門市卡片 -->
-      <section class="lg:col-span-8 space-y-4 lg:order-1">
-
-        <!-- 品牌與品類篩選列 -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-[#E6DDD3] shadow-sm space-y-3.5">
-          <div>
-            <p class="text-[11px] font-semibold text-[#7A685B] uppercase tracking-wider mb-2">品牌篩選</p>
-            <div id="brandFilters" class="flex flex-wrap gap-2">
-              <button data-brand="all" class="brand-chip px-3.5 py-2 rounded-xl text-xs font-medium border transition bg-[#8C6F56] text-white border-[#8C6F56]">
-                全部
-              </button>
-              <button data-brand="711" class="brand-chip px-3.5 py-2 rounded-xl text-xs font-medium border transition bg-[#F9F6F2] text-[#4A3B32] border-[#E6DDD3] hover:border-[#7A8B71]">
-                7-ELEVEN i珍食
-              </button>
-              <button data-brand="family" class="brand-chip px-3.5 py-2 rounded-xl text-xs font-medium border transition bg-[#F9F6F2] text-[#4A3B32] border-[#E6DDD3] hover:border-[#6B8299]">
-                全家友善食光
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <p class="text-[11px] font-semibold text-[#7A685B] uppercase tracking-wider mb-2">品類篩選</p>
-            <div id="categoryFilters" class="flex flex-wrap gap-2">
-              <button data-cat="all" class="cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-[#EDE5DC] text-[#4A3B32] border-[#D8CBBF]">
-                全部
-              </button>
-              <button data-cat="飯糰" class="cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-white text-[#7A685B] border-[#E6DDD3] hover:bg-[#F9F6F2]">
-                飯糰
-              </button>
-              <button data-cat="便當" class="cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-white text-[#7A685B] border-[#E6DDD3] hover:bg-[#F9F6F2]">
-                便當
-              </button>
-              <button data-cat="麵食" class="cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-white text-[#7A685B] border-[#E6DDD3] hover:bg-[#F9F6F2]">
-                麵食
-              </button>
-              <button data-cat="麵包" class="cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-white text-[#7A685B] border-[#E6DDD3] hover:bg-[#F9F6F2]">
-                麵包
-              </button>
-              <button data-cat="沙拉輕食" class="cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-white text-[#7A685B] border-[#E6DDD3] hover:bg-[#F9F6F2]">
-                沙拉輕食
-              </button>
-              <button data-cat="甜點" class="cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-white text-[#7A685B] border-[#E6DDD3] hover:bg-[#F9F6F2]">
-                甜點
-              </button>
-            </div>
-          </div>
+    <!-- 即時折扣時段提醒 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="card-milk rounded-2xl p-4 flex items-start justify-between">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold badge-711 mb-1.5">7-ELEVEN i珍食</span>
+          <div id="status711" class="text-sm font-bold text-[#4A3F35]">判斷中...</div>
+          <div class="text-[11px] text-[#7D6E5D] mt-1">10:00–17:00 ＆ 20:00–03:00 為 65 折｜19:00–19:59 為 8 折</div>
         </div>
-
-        <!-- 門市清單標題 -->
-        <div class="flex items-center justify-between px-1">
-          <h2 class="text-sm sm:text-base font-bold text-[#4A3B32] flex items-center gap-2">
-            <span>附近最近 5 間門市</span>
-            <span id="storeCountBadge" class="text-[11px] font-medium bg-[#EDE5DC] text-[#4A3B32] px-2.5 py-0.5 rounded-full">0 間</span>
-          </h2>
-          <span class="text-xs text-[#7A685B]">依距離由近到遠排序</span>
+      </div>
+      <div class="card-milk rounded-2xl p-4 flex items-start justify-between">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold badge-family mb-1.5">全家 友善食光</span>
+          <div class="text-sm font-bold text-[#4A3F35]">效期前 7 小時 7 折</div>
+          <div class="text-[11px] text-[#7D6E5D] mt-1">實際庫存與折扣品項以門市現場為準</div>
         </div>
+      </div>
+    </section>
 
-        <!-- 門市卡片列表 -->
-        <div id="storeList" class="space-y-3.5">
-          <!-- JS 動態渲染 -->
-        </div>
+    <!-- 資料來源誠實說明 + 官方直連 -->
+    <section class="rounded-2xl p-4 bg-[#EFE9E1] border border-[#E0D6C8] text-xs text-[#6B5A49] space-y-2.5">
+      <p>
+        <strong>資料說明：</strong> 由於瀏覽器跨域安全限制（CORS），純前端網頁無法直接抓取便利商店官方即時庫存 API。下方門市與商品為<strong>前端示範資料</strong>；點擊右側按鈕即可直接開啟官方／公開查詢頁面確認真實庫存：
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a href="https://lovefood.openpoint.com.tw/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white border border-[#D8CBB9] font-medium hover:bg-[#FAF7F2]">7-ELEVEN 官方 i珍食 ↗</a>
+        <a href="https://friendlycat.app/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white border border-[#D8CBB9] font-medium hover:bg-[#FAF7F2]">friendlycat.app 整合站 ↗</a>
+        <a href="https://stamp.family.com.tw/maps" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white border border-[#D8CBB9] font-medium hover:bg-[#FAF7F2]">全家友善食光地圖 ↗</a>
+      </div>
+    </section>
 
-      </section>
-    </div>
+    <!-- 篩選列與分享按鈕 -->
+    <section class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="brandFilter" class="px-3 py-2 rounded-xl bg-white border border-[#DFD5C7] text-xs text-[#4A3F35] focus:outline-none focus:border-[#A68A6E]">
+          <option value="all">品牌：全部</option>
+          <option value="7-ELEVEN">7-ELEVEN i珍食</option>
+          <option value="全家">全家友善食光</option>
+        </select>
+        <select id="categoryFilter" class="px-3 py-2 rounded-xl bg-white border border-[#DFD5C7] text-xs text-[#4A3F35] focus:outline-none focus:border-[#A68A6E]">
+          <option value="all">類別：全部</option>
+          <option value="鮮食便當">鮮食便當</option>
+          <option value="飯糰手卷">飯糰手卷</option>
+          <option value="麵包甜點">麵包甜點</option>
+          <option value="沙拉輕食">沙拉輕食</option>
+        </select>
+      </div>
+      <button id="copySummaryBtn" class="px-3.5 py-2 rounded-xl bg-white border border-[#D8CBB9] text-xs font-medium text-[#5C4E40] hover:bg-[#F5EFE6] transition">
+        📋 複製分享摘要
+      </button>
+    </section>
 
+    <!-- 門市卡片列表 -->
+    <section id="storeList" class="grid grid-cols-1 gap-4"></section>
+
+    <!-- 頁尾時間戳記 -->
+    <footer class="text-center text-[11px] text-[#9B8C7B] pt-4">
+      <p id="lastUpdated">尚未更新</p>
+      <p class="mt-1">隱私提醒：定位座標僅於你的瀏覽器內計算距離，不儲存、不上傳、不顯示精確門牌。</p>
+    </footer>
   </main>
 
-  <footer class="max-w-5xl mx-auto px-4 mt-12 text-center text-xs text-[#7A685B] space-y-1">
-    <p>隱私保護：定位資訊僅於瀏覽器端計算相對距離，不會上傳或顯示精確門牌。</p>
-    <p>最後查詢時間：<span id="lastUpdated">--:--:--</span></p>
-  </footer>
-
   <script>
-    // ==================================================
-    // 預設大略地標（新莊區周邊，定位受阻時自動備案）
-    // ==================================================
-    const LANDMARKS = {
-      xinzhuang: { name: '新莊區周邊', lat: 25.0359, lng: 121.4503 },
-      fujen: { name: '捷運輔大站周邊', lat: 25.0328, lng: 121.4355 },
-      costco: { name: '新莊好市多周邊', lat: 25.0252, lng: 121.4258 },
-      xinzhuang_mrt: { name: '捷運新莊站周邊', lat: 25.0361, lng: 121.4525 }
-    };
-
-    // 示範門市資料（相對於中心點偏移，確保距離排序與雷達圖合理呈現）
-    const MOCK_STORES_TEMPLATE = [
+    // 示範門市資料（新莊區域座標）
+    const DEMO_STORES = [
       {
-        id: 'store-1',
-        brand: '711',
-        name: '7-ELEVEN 新泰門市',
-        area: '新莊區新泰路周邊路段',
-        dLat: 0.0014,
-        dLng: 0.0012,
+        id: 's1',
+        brand: '7-ELEVEN',
+        name: '7-ELEVEN 建國路示範門市',
+        area: '新莊區建國一路周邊',
+        lat: 25.0338,
+        lng: 121.4335,
         items: [
-          { name: '新極上飯糰－炙燒明太子', category: '飯糰', originalPrice: 39, qty: 2 },
-          { name: '奮起湖經典軟骨便當', category: '便當', originalPrice: 89, qty: 1 },
-          { name: '雙倍起司火腿三明治', category: '沙拉輕食', originalPrice: 45, qty: 2 },
-          { name: '愛餡大亨－卡士達餐包', category: '麵包', originalPrice: 35, qty: 3 }
+          { name: '經典奮起湖軟排便當', category: '鮮食便當', qty: 2, origPrice: 89 },
+          { name: '新極上飯糰-鮭魚鮭魚卵', category: '飯糰手卷', qty: 3, origPrice: 45 },
+          { name: '晨光嚴選吐司', category: '麵包甜點', qty: 1, origPrice: 42 }
         ]
       },
       {
-        id: 'store-2',
-        brand: 'family',
-        name: '全家 新莊中華店',
-        area: '新莊區中華路周邊路段',
-        dLat: -0.0021,
-        dLng: 0.0019,
+        id: 's2',
+        brand: '全家',
+        name: '全家 新莊好市多示範門市',
+        area: '新莊區建國一路周邊',
+        lat: 25.0319,
+        lng: 121.4352,
         items: [
-          { name: '金飯糰－鮭魚鬆', category: '飯糰', originalPrice: 35, qty: 3 },
-          { name: '蕃茄肉醬義大利麵', category: '麵食', originalPrice: 89, qty: 1 },
-          { name: '匠土司－新纖麥', category: '麵包', originalPrice: 42, qty: 2 },
-          { name: '和風海藻沙拉', category: '沙拉輕食', originalPrice: 55, qty: 1 }
+          { name: '大滿足麻醬涼麵', category: '鮮食便當', qty: 2, origPrice: 69 },
+          { name: '匠吐司-醇乳香土司', category: '麵包甜點', qty: 2, origPrice: 38 },
+          { name: '凱撒雞肉沙拉', category: '沙拉輕食', qty: 1, origPrice: 79 }
         ]
       },
       {
-        id: 'store-3',
-        brand: '711',
-        name: '7-ELEVEN 公園門市',
-        area: '新莊區運動公園周邊路段',
-        dLat: 0.0033,
-        dLng: -0.0022,
+        id: 's3',
+        brand: '7-ELEVEN',
+        name: '7-ELEVEN 輔大捷運示範門市',
+        area: '新莊區中正路周邊',
+        lat: 25.0329,
+        lng: 121.4368,
         items: [
-          { name: '爪哇咖哩雞排飯', category: '便當', originalPrice: 95, qty: 2 },
-          { name: '日式炙燒鮭魚御飯糰', category: '飯糰', originalPrice: 42, qty: 2 },
-          { name: '原賞－起司嫩蛋捲餅', category: '沙拉輕食', originalPrice: 59, qty: 1 }
+          { name: '雙醬咖哩雞排飯', category: '鮮食便當', qty: 1, origPrice: 99 },
+          { name: '御飯糰-肉鬆', category: '飯糰手卷', qty: 4, origPrice: 28 }
         ]
       },
       {
-        id: 'store-4',
-        brand: 'family',
-        name: '全家 新莊中港店',
-        area: '新莊區中港路周邊路段',
-        dLat: -0.0039,
-        dLng: -0.0028,
+        id: 's4',
+        brand: '全家',
+        name: '全家 後港一路示範門市',
+        area: '新莊區後港一路周邊',
+        lat: 25.0285,
+        lng: 121.4310,
         items: [
-          { name: '滑蛋牛肉燴飯', category: '便當', originalPrice: 89, qty: 2 },
-          { name: '爆餡巧克力波蘿', category: '麵包', originalPrice: 35, qty: 4 },
-          { name: '凱撒雞肉沙拉', category: '沙拉輕食', originalPrice: 69, qty: 1 },
-          { name: '法式生乳泡芙', category: '甜點', originalPrice: 45, qty: 2 }
+          { name: '媽媽煮藝-韓式炸雞', category: '鮮食便當', qty: 2, origPrice: 59 },
+          { name: 'minimore 抹茶千層蛋糕', category: '麵包甜點', qty: 1, origPrice: 55 }
         ]
       },
       {
-        id: 'store-5',
-        brand: '711',
-        name: '7-ELEVEN 復興門市',
-        area: '新莊區復興路周邊路段',
-        dLat: 0.0049,
-        dLng: 0.0031,
+        id: 's5',
+        brand: '7-ELEVEN',
+        name: '7-ELEVEN 新莊中正示範門市',
+        area: '新莊區中正路周邊',
+        lat: 25.0365,
+        lng: 121.4518,
         items: [
-          { name: '泰式打拋豬飯', category: '便當', originalPrice: 85, qty: 1 },
-          { name: '鮮乳坊生乳捲', category: '甜點', originalPrice: 55, qty: 2 },
-          { name: '經典肉燥意麵', category: '麵食', originalPrice: 69, qty: 2 }
-        ]
-      },
-      {
-        id: 'store-6',
-        brand: 'family',
-        name: '全家 新莊福壽店',
-        area: '新莊區福壽街周邊路段',
-        dLat: 0.0067,
-        dLng: -0.0034,
-        items: [
-          { name: '鮮筍香菇燉飯', category: '便當', originalPrice: 79, qty: 2 },
-          { name: '雙重起司吐司', category: '麵包', originalPrice: 38, qty: 3 }
+          { name: '明太子義大利麵', category: '鮮食便當', qty: 2, origPrice: 89 },
+          { name: '和風海藻沙拉', category: '沙拉輕食', qty: 2, origPrice: 55 }
         ]
       }
     ];
 
-    // 應用程式狀態
-    const state = {
-      centerLat: LANDMARKS.xinzhuang.lat,
-      centerLng: LANDMARKS.xinzhuang.lng,
-      locationLabel: LANDMARKS.xinzhuang.name,
-      isUsingGps: false,
-      brand: 'all',
-      category: 'all',
-      radiusMeters: 1000,
-      maxStores: 5,
-      renderedStores: []
-    };
+    let currentCoords = { lat: 25.0329, lng: 121.4342, label: '新莊好市多附近（預設）' };
 
-    // DOM 元素
-    const els = {
-      locateBtn: document.getElementById('locateBtn'),
-      manualRefreshBtn: document.getElementById('manualRefreshBtn'),
-      refreshIcon: document.getElementById('refreshIcon'),
-      shareBtn: document.getElementById('shareBtn'),
-      locDot: document.getElementById('locDot'),
-      locText: document.getElementById('locText'),
-      previewNotice: document.getElementById('previewNotice'),
-      previewNoticeText: document.getElementById('previewNoticeText'),
-      liveClock: document.getElementById('liveClock'),
-      sevenBox: document.getElementById('sevenBox'),
-      sevenBadge: document.getElementById('sevenBadge'),
-      sevenHeadline: document.getElementById('sevenHeadline'),
-      sevenHint: document.getElementById('sevenHint'),
-      radarDots: document.getElementById('radarDots'),
-      storeCountBadge: document.getElementById('storeCountBadge'),
-      storeList: document.getElementById('storeList'),
-      lastUpdated: document.getElementById('lastUpdated'),
-      toast: document.getElementById('toast'),
-      toastIcon: document.getElementById('toastIcon'),
-      toastMsg: document.getElementById('toastMsg')
-    };
-
-    // ==================================================
-    // 工具函式
-    // ==================================================
-    function showToast(msg, icon = '☕') {
-      els.toastIcon.textContent = icon;
-      els.toastMsg.textContent = msg;
-      els.toast.classList.remove('hidden');
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        els.toast.classList.add('hidden');
-      }, 2500);
+    // 計算兩點距離（公里）
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function getTaiwanNow() {
+    // 判斷台灣時間 7-11 i珍食折扣
+    function get711DiscountInfo() {
       const now = new Date();
-      const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-      return new Date(utc + 8 * 3600000);
-    }
-
-    function formatTime(dateObj) {
-      return [
-        String(dateObj.getHours()).padStart(2, '0'),
-        String(dateObj.getMinutes()).padStart(2, '0'),
-        String(dateObj.getSeconds()).padStart(2, '0')
-      ].join(':');
-    }
-
-    function formatDuration(sec) {
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = sec % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
-    // Haversine 距離計算（公尺）
-    function calcDistanceMeters(lat1, lng1, lat2, lng2) {
-      const R = 6371000;
-      const toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(lat2 - lat1);
-      const dLng = toRad(lng2 - lng1);
-      const a = Math.sin(dLat / 2) ** 2 +
-                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-    }
-
-    // ==================================================
-    // 即時折扣時段判斷（台灣時間 UTC+8）
-    // ==================================================
-    function getSevenDiscountStatus(twNow) {
-      const h = twNow.getHours();
-      const m = twNow.getMinutes();
-      const s = twNow.getSeconds();
-      const totalSec = h * 3600 + m * 60 + s;
-
-      // 65 折：10:00–17:00 與 20:00–03:00
-      if ((h >= 10 && h < 17) || h >= 20 || h < 3) {
-        return {
-          active: true,
-          rate: 0.65,
-          badge: '65 折進行中',
-          headline: '目前為 7-ELEVEN i珍食 65 折時段',
-          hint: '時段：10:00–17:00 / 20:00–03:00，建議適時前往現場選購',
-          style: 'active65'
-        };
-      }
-
-      // 8 折：19:00–19:59
-      if (h === 19) {
-        const left = (20 * 3600) - totalSec;
-        return {
-          active: true,
-          rate: 0.80,
-          badge: '8 折進行中',
-          headline: '目前為 7-ELEVEN i珍食 8 折時段',
-          hint: `距離下一個 65 折時段（20:00）還有 ${formatDuration(left)}`,
-          style: 'active80'
-        };
-      }
-
-      // 非特價時段（03:00–09:59、17:00–18:59）
-      let next65Sec = 0;
-      if (h >= 3 && h < 10) {
-        next65Sec = (10 * 3600) - totalSec;
-      } else {
-        next65Sec = (20 * 3600) - totalSec;
-      }
-
-      return {
-        active: false,
-        rate: 0.65,
-        badge: '非特價時段',
-        headline: '目前非 7-ELEVEN i珍食特價時段',
-        hint: `距離下一個 65 折時段還有 ${formatDuration(next65Sec)}`,
-        style: 'inactive'
-      };
-    }
-
-    function updateClockUI() {
-      const tw = getTaiwanNow();
-      els.liveClock.textContent = formatTime(tw);
-      const info = getSevenDiscountStatus(tw);
-
-      els.sevenBadge.textContent = info.badge;
-      els.sevenHeadline.textContent = info.headline;
-      els.sevenHint.textContent = info.hint;
-
-      if (info.style === 'active65') {
-        els.sevenBox.className = 'rounded-2xl p-3.5 border border-[#C8D4C2] bg-[#F2F5F0] transition';
-        els.sevenBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#7A8B71] text-white';
-      } else if (info.style === 'active80') {
-        els.sevenBox.className = 'rounded-2xl p-3.5 border border-[#E2D4C0] bg-[#FAF4EC] transition';
-        els.sevenBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#A68A6E] text-white';
-      } else {
-        els.sevenBox.className = 'rounded-2xl p-3.5 border border-[#E6DDD3] bg-[#F9F6F2] transition';
-        els.sevenBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#9A8B7E] text-white';
-      }
-    }
-
-    // ==================================================
-    // 繪製相對距離雷達圖（溫柔奶茶色系）
-    // ==================================================
-    function renderRadar(stores) {
-      const cx = 130;
-      const cy = 130;
-      const maxR = 100;
-
-      const dotsHtml = stores.map((s, idx) => {
-        const dLatM = (s.lat - state.centerLat) * 111000;
-        const dLngM = (s.lng - state.centerLng) * 111000 * Math.cos((state.centerLat * Math.PI) / 180);
-        const ratio = Math.min(1, s.dist / state.radiusMeters);
-        const angle = Math.atan2(dLatM, dLngM);
-        const x = cx + Math.cos(angle) * (ratio * maxR);
-        const y = cy - Math.sin(angle) * (ratio * maxR);
-        const color = s.brand === '711' ? '#7A8B71' : '#6B8299';
-
-        return `
-          <g>
-            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${color}" opacity="0.20" />
-            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${color}" stroke="#FFFFFF" stroke-width="1.5" />
-            <text x="${(x + 8).toFixed(1)}" y="${(y + 3).toFixed(1)}" fill="#4A3B32" font-size="9" font-weight="600">${idx + 1}</text>
-          </g>
-        `;
-      }).join('');
-
-      els.radarDots.innerHTML = dotsHtml;
-    }
-
-    // ==================================================
-    // 載入動畫（Skeleton）
-    // ==================================================
-    function renderSkeleton() {
-      els.storeList.innerHTML = Array.from({ length: 3 }).map(() => `
-        <div class="bg-white rounded-3xl p-5 border border-[#E6DDD3] shadow-sm space-y-3">
-          <div class="flex justify-between items-start gap-3">
-            <div class="space-y-2 flex-1">
-              <div class="h-4 w-24 rounded-full skeleton"></div>
-              <div class="h-5 w-44 rounded-lg skeleton"></div>
-              <div class="h-3 w-36 rounded-lg skeleton"></div>
-            </div>
-            <div class="h-7 w-16 rounded-xl skeleton"></div>
-          </div>
-          <div class="space-y-2 pt-2">
-            <div class="h-9 w-full rounded-xl skeleton"></div>
-            <div class="h-9 w-full rounded-xl skeleton"></div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    // ==================================================
-    // 渲染門市卡片列表
-    // ==================================================
-    function renderStores() {
-      const tw = getTaiwanNow();
-      const sevenInfo = getSevenDiscountStatus(tw);
-
-      let stores = MOCK_STORES_TEMPLATE.map(s => {
-        const lat = state.centerLat + s.dLat;
-        const lng = state.centerLng + s.dLng;
-        const dist = calcDistanceMeters(state.centerLat, state.centerLng, lat, lng);
-        const filteredItems = state.category === 'all'
-          ? s.items
-          : s.items.filter(item => item.category === state.category);
-        return { ...s, lat, lng, dist, items: filteredItems };
-      });
-
-      stores = stores.filter(s => {
-        if (state.brand !== 'all' && s.brand !== state.brand) return false;
-        if (s.dist > state.radiusMeters) return false;
-        if (s.items.length === 0) return false;
-        return true;
-      });
-
-      stores.sort((a, b) => a.dist - b.dist);
-      stores = stores.slice(0, state.maxStores);
-      state.renderedStores = stores;
-
-      els.storeCountBadge.textContent = `${stores.length} 間`;
-      els.lastUpdated.textContent = formatTime(tw);
-      renderRadar(stores);
-
-      if (stores.length === 0) {
-        els.storeList.innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center border border-[#E6DDD3] shadow-sm">
-            <p class="text-[#4A3B32] font-semibold text-sm">目前篩選條件下沒有符合的門市</p>
-            <p class="text-xs text-[#7A685B] mt-1">請嘗試切換品牌或品類為「全部」。</p>
-          </div>
-        `;
-        return;
-      }
-
-      els.storeList.innerHTML = stores.map((s, idx) => {
-        const is711 = s.brand === '711';
-        const discountRate = is711 ? (sevenInfo.active ? sevenInfo.rate : 0.65) : 0.70;
-        const discountLabel = is711
-          ? (sevenInfo.active ? `${Math.round(discountRate * 100)}折` : 'i珍食 65折試算')
-          : '友善食光 7折';
-
-        const brandPillStyle = is711
-          ? 'bg-[#EEF2EC] text-[#5A6B52] border-[#D3DDD0]'
-          : 'bg-[#EEF2F6] text-[#4E647A] border-[#D2DCE6]';
-        const borderAccent = is711 ? 'border-l-4 border-l-[#7A8B71]' : 'border-l-4 border-l-[#6B8299]';
-        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.name + ' ' + state.locationLabel)}`;
-
-        const itemsHtml = s.items.map(item => {
-          const salePrice = Math.round(item.originalPrice * discountRate);
-          return `
-            <div class="flex items-center justify-between py-2.5 border-b border-[#EDE5DC] last:border-0 text-sm">
-              <div class="min-w-0 pr-3">
-                <p class="font-medium text-[#4A3B32] truncate">${item.name}</p>
-                <p class="text-[11px] text-[#7A685B] mt-0.5">${item.category}・示範剩餘 <strong class="text-[#4A3B32]">${item.qty}</strong> 件</p>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-xs text-[#9A8B7E] line-through mr-1">$${item.originalPrice}</span>
-                <span class="text-sm sm:text-base font-bold text-[#8C6F56]">$${salePrice}</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <article class="bg-white rounded-3xl p-4 sm:p-5 border border-[#E6DDD3] ${borderAccent} shadow-sm hover:shadow-md transition">
-            <div class="flex items-start justify-between gap-2 mb-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
-                  <span class="w-5 h-5 rounded-full bg-[#EDE5DC] text-[#4A3B32] text-[11px] font-bold flex items-center justify-center">${idx + 1}</span>
-                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${brandPillStyle}">
-                    ${is711 ? '7-ELEVEN i珍食' : '全家 友善食光'}
-                  </span>
-                  <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#EDE5DC] text-[#4A3B32]">
-                    ${discountLabel}
-                  </span>
-                </div>
-                <h3 class="font-bold text-[#4A3B32] text-base">${s.name}</h3>
-                <p class="text-xs text-[#7A685B] mt-0.5">${s.area}</p>
-              </div>
-              <span class="shrink-0 bg-[#F9F6F2] text-[#4A3B32] border border-[#E6DDD3] text-xs font-semibold px-3 py-1.5 rounded-2xl">
-                ${s.dist} m
-              </span>
-            </div>
-
-            <div class="bg-[#F9F6F2] rounded-2xl px-3.5 py-1 border border-[#EFE9E1]">
-              ${itemsHtml}
-            </div>
-
-            <div class="mt-3 flex items-center justify-between gap-2">
-              <span class="text-[11px] text-[#7A685B]">示範資料・庫存以現場為準</span>
-              <a href="${mapUrl}" target="_blank" rel="noopener noreferrer"
-                 class="px-3.5 py-2 rounded-xl bg-[#A68A6E] hover:bg-[#8C6F56] active:scale-95 text-white text-xs font-medium transition flex items-center gap-1.5">
-                <span>🗺️</span>
-                <span>地圖導航</span>
-              </a>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    // ==================================================
-    // 定位邏輯（自動呼叫 + 誠實處理預覽環境限制）
-    // ==================================================
-    function requestLocation(isUserInitiated = false) {
-      renderSkeleton();
-
-      if (!navigator.geolocation) {
-        showPreviewFallback('此瀏覽器不支援 GPS 定位，已自動載入「新莊區周邊」示範門市資料。', isUserInitiated);
-        return;
-      }
-
-      els.locDot.className = 'w-2.5 h-2.5 rounded-full bg-[#A68A6E] animate-pulse shrink-0';
-      els.locText.textContent = '正在取得目前定位…';
-
-      try {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            state.centerLat = pos.coords.latitude;
-            state.centerLng = pos.coords.longitude;
-            state.locationLabel = '目前定位附近';
-            state.isUsingGps = true;
-
-            els.locDot.className = 'w-2.5 h-2.5 rounded-full bg-[#7A8B71] shrink-0';
-            els.locText.textContent = '已取得 GPS 定位（僅顯示大略範圍）';
-            els.previewNotice.classList.add('hidden');
-            if (isUserInitiated) {
-              showToast('定位成功，已為您更新附近門市', '📍');
-            }
-            renderStores();
-          },
-          (err) => {
-            const isPolicy = err && err.message && err.message.toLowerCase().includes('permissions policy');
-            const msg = isPolicy
-              ? '偵測到目前預覽環境（iframe 沙盒）阻擋了 Geolocation 權限。若要在手機完整使用自動定位，請點擊下載 HTML 或以獨立視窗開啟，並透過 HTTPS 開啟。目前為您自動載入「新莊區周邊」示範門市。'
-              : '無法取得自動定位授權。若您在預覽環境中使用，建議下載 HTML 或以獨立視窗（HTTPS）開啟以啟用手機定位。目前為您載入「新莊區周邊」示範門市。';
-            showPreviewFallback(msg, isUserInitiated);
-          },
-          { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
-        );
-      } catch (e) {
-        showPreviewFallback('預覽環境限制自動定位，已自動載入「新莊區周邊」示範門市。', isUserInitiated);
-      }
-    }
-
-    function showPreviewFallback(message, notifyToast) {
-      state.centerLat = LANDMARKS.xinzhuang.lat;
-      state.centerLng = LANDMARKS.xinzhuang.lng;
-      state.locationLabel = LANDMARKS.xinzhuang.name;
-      state.isUsingGps = false;
-
-      els.locDot.className = 'w-2.5 h-2.5 rounded-full bg-[#A68A6E] shrink-0';
-      els.locText.textContent = '示範定位：新莊區周邊';
-      els.previewNoticeText.textContent = message;
-      els.previewNotice.classList.remove('hidden');
-
-      if (notifyToast) {
-        showToast('已切換為示範區域資料', '🌿');
-      }
-      renderStores();
-    }
-
-    // ==================================================
-    // 手動刷新與背景靜默刷新（每 30 分鐘）
-    // ==================================================
-    function performRefresh(isManual = false) {
-      if (isManual) {
-        els.refreshIcon.classList.add('animate-spin');
-        renderSkeleton();
-        setTimeout(() => {
-          renderStores();
-          els.refreshIcon.classList.remove('animate-spin');
-          showToast('已手動刷新附近門市資料', '↻');
-        }, 420);
-      } else {
-        // 背景靜默刷新，不在畫面顯示倒數或開關
-        renderStores();
-      }
-    }
-
-    // ==================================================
-    // 複製分享摘要（使用 execCommand 相容 iframe）
-    // ==================================================
-    function copyShareSummary() {
-      if (state.renderedStores.length === 0) {
-        showToast('目前沒有可複製的門市結果', '☕');
-        return;
-      }
-      const lines = [
-        `【乞討大隊｜即期品查詢】${state.locationLabel}（半徑 1 公里內）`,
-        '※ 以下為示範模擬數據，實際庫存與價格請以現場及官方為準：'
-      ];
-      state.renderedStores.forEach((s, idx) => {
-        const itemsText = s.items.slice(0, 3).map(i => `${i.name}(x${i.qty})`).join('、');
-        lines.push(`${idx + 1}. ${s.name}（${s.dist}m）：${itemsText}`);
-      });
-
-      const ta = document.createElement('textarea');
-      ta.value = lines.join('\n');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('已複製分享摘要到剪貼簿', '📋');
-      } catch (e) {
-        showToast('複製失敗，請手動選取內容', '⚠️');
-      }
-      document.body.removeChild(ta);
-    }
-
-    // ==================================================
-    // 事件綁定
-    // ==================================================
-    els.locateBtn.addEventListener('click', () => requestLocation(true));
-    els.manualRefreshBtn.addEventListener('click', () => performRefresh(true));
-    els.shareBtn.addEventListener('click', copyShareSummary);
-
-    document.querySelectorAll('.landmark-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.landmark;
-        const lm = LANDMARKS[key];
-        if (!lm) return;
-        state.centerLat = lm.lat;
-        state.centerLng = lm.lng;
-        state.locationLabel = lm.name;
-        els.locText.textContent = `示範定位：${lm.name}`;
-        renderStores();
-        showToast(`已切換至「${lm.name}」`, '📍');
-      });
-    });
-
-    document.querySelectorAll('.brand-chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.brand = btn.dataset.brand;
-        document.querySelectorAll('.brand-chip').forEach(b => {
-          const active = b.dataset.brand === state.brand;
-          b.className = `brand-chip px-3.5 py-2 rounded-xl text-xs font-medium border transition ${
-            active
-              ? 'bg-[#8C6F56] text-white border-[#8C6F56]'
-              : 'bg-[#F9F6F2] text-[#4A3B32] border-[#E6DDD3] hover:border-[#A68A6E]'
-          }`;
-        });
-        renderStores();
-      });
-    });
-
-    document.querySelectorAll('.cat-chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.category = btn.dataset.cat;
-        document.querySelectorAll('.cat-chip').forEach(b => {
-          const active = b.dataset.cat === state.category;
-          b.className = `cat-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition ${
-            active
-              ? 'bg-[#EDE5DC] text-[#4A3B32] border-[#D8CBBF]'
-              : 'bg-white text-[#7A685B] border-[#E6DDD3] hover:bg-[#F9F6F2]'
-          }`;
-        });
-        renderStores();
-      });
-    });
-
-    // ==================================================
-    // 網頁載入初始化
-    // ==================================================
-    window.addEventListener('load', () => {
-      updateClockUI();
-      setInterval(updateClockUI, 1000);
-
-      // 一載入立即自動嘗試取得目前定位
-      requestLocation(false);
-
-      // 每 30 分鐘在背景靜默刷新（不顯示倒數或開關）
-      setInterval(() => performRefresh(false), 30 * 60 * 1000);
-    });
-  </script>
-</body>
-</html>
+      const twHour = Number(new Intl.DateTimeFormat('zh-TW', {
+        timeZone: 'Asia/Taipei',
+        hour: '2-digit',
+        hour12
