@@ -237,7 +237,9 @@
 
         if (data.family && data.family.ok) {
           famStores = parseFamilyStores(data.family.stores);
-          statusParts.push(`全家：成功抓取 ${famStores.length} 間附近門市`); } else { statusParts.push(`全家：${data.family?.note || '暫時無法取得資料'}`);
+          statusParts.push(`全家：成功抓取 ${famStores.length} 間附近門市`);
+        } else {
+          statusParts.push(`全家：${data.family?.note || '暫時無法取得資料'}`);
         }
 
         if (data.seven && data.seven.ok) {
@@ -247,11 +249,15 @@
         }
 
         fetchedStores = famStores;
-        noteEl.innerHTML = `<strong>資料狀態：</strong> ${statusParts.join(' ｜ ')}`; renderStores(); } catch (err) { noteEl.innerHTML = `<strong>資料狀態：</strong> 代理伺服器連線失敗（${err.message}）。請確認 Cloudflare Worker 是否已按下右上角 Deploy。`;
+        noteEl.innerHTML = `<strong>資料狀態：</strong> ${statusParts.join(' ｜ ')}`;
+        renderStores();
+      } catch (err) {
+        noteEl.innerHTML = `<strong>資料狀態：</strong> 代理伺服器連線失敗（${err.message}）。請確認 Cloudflare Worker 是否已按下右上角 Deploy。`;
         listEl.innerHTML = `<div class="card-milk rounded-2xl p-8 text-center text-sm text-[#8A4A36]">無法連線至資料代理伺服器，請稍後再試或使用上方官方直連按鈕。</div>`;
       }
 
-      document.getElementById('coordDisplay').textContent = `目前參考座標：${currentCoords.label}（${currentCoords.lat.toFixed(4)}, ${currentCoords.lng.toFixed(4)}）`; document.getElementById('lastUpdated').textContent = `最後更新：${new Date().toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei' })}（背景每 30 分鐘靜默刷新）`;
+      document.getElementById('coordDisplay').textContent = `目前參考座標：${currentCoords.label}（${currentCoords.lat.toFixed(4)}, ${currentCoords.lng.toFixed(4)}）`;
+      document.getElementById('lastUpdated').textContent = `最後更新：${new Date().toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei' })}（背景每 30 分鐘靜默刷新）`;
     }
 
     function renderStores() {
@@ -290,4 +296,98 @@
                   <span class="px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${store.brand}</span>
                   <span class="text-[11px] font-medium text-[#8C6F56]">7 折友善食光</span>
                 </div>
-                <h3 class="text-sm
+                <h3 class="text-sm font-bold text-[#4A3F35]">${store.name}</h3>
+                <p class="text-[11px] text-[#8A7B6A]">${store.area}・約 ${distText}</p>
+              </div>
+              <a href="${mapUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-[#F5EFE6] hover:bg-[#EAE0D3] text-[11px] font-medium text-[#5C4E40] shrink-0">導航 ↗</a>
+            </div>
+            <div>${itemsHtml}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function setPresetLocation(lat, lng, label) {
+      currentCoords = { lat, lng, label };
+      document.getElementById('locationStatus').textContent = `已切換至：${label}`;
+      document.getElementById('errorBox').classList.add('hidden');
+      fetchRealData();
+    }
+
+    function requestLocation() {
+      const statusEl = document.getElementById('locationStatus');
+      const errorBox = document.getElementById('errorBox');
+      const errorDetail = document.getElementById('errorDetail');
+      const btn = document.getElementById('locateBtn');
+
+      errorBox.classList.add('hidden');
+
+      if (!navigator.geolocation) {
+        statusEl.textContent = '此瀏覽器不支援 GPS 定位功能';
+        errorDetail.textContent = '請改用 Safari / Chrome，或點擊下方預設地標。';
+        errorBox.classList.remove('hidden');
+        fetchRealData();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ 定位中...';
+      statusEl.textContent = '正在向瀏覽器請求位置權限，請在跳出的視窗按「允許」...';
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          btn.disabled = false;
+          btn.innerHTML = '<span>📍</span> 授權定位並搜尋附近門市';
+          currentCoords = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            label: 'GPS 目前位置'
+          };
+          statusEl.textContent = `✅ 定位成功！（誤差約 ${Math.round(pos.coords.accuracy)} 公尺）`;
+          fetchRealData();
+        },
+        (err) => {
+          btn.disabled = false;
+          btn.innerHTML = '<span>📍</span> 重新嘗試定位授權';
+          let reason = '';
+          if (err.code === 1) {
+            reason = '代碼 1（權限被拒絕）：請點網址列左側設定圖示將「位置」改為「允許」，並避免在 LINE 內建瀏覽器中開啟。';
+          } else if (err.code === 2) {
+            reason = '代碼 2（無法取得位置）：請確認手機「定位服務」已開啟。';
+          } else if (err.code === 3) {
+            reason = '代碼 3（定位逾時）：超過 10 秒未收到位置回傳，請再試一次。';
+          } else {
+            reason = `未知錯誤（代碼 ${err.code}）：${err.message}`;
+          }
+          statusEl.textContent = '無法取得定位，暫以預設地標查詢';
+          errorDetail.textContent = reason;
+          errorBox.classList.remove('hidden');
+          fetchRealData();
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    document.getElementById('copySummaryBtn').addEventListener('click', async () => {
+      const disc = get711DiscountInfo();
+      const text = `【拾光惜食｜附近即期品查詢】\n定位：${currentCoords.label}\n7-ELEVEN i珍食：${disc.label}\n全家友善食光：效期前 7 小時 7 折\n查詢網址：${window.location.href}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById('copySummaryBtn');
+        const old = btn.textContent;
+        btn.textContent = '✅ 已複製摘要！';
+        setTimeout(() => btn.textContent = old, 2000);
+      } catch {
+        alert('無法自動複製，請手動複製網址分享。');
+      }
+    });
+
+    document.getElementById('locateBtn').addEventListener('click', requestLocation);
+    document.getElementById('refreshBtn').addEventListener('click', fetchRealData);
+    document.getElementById('brandFilter').addEventListener('change', renderStores);
+
+    requestLocation();
+    setInterval(fetchRealData, 30 * 60 * 1000);
+  </script>
+</body>
+</html>
