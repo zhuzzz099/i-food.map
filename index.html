@@ -68,6 +68,9 @@
         <p class="text-xs text-[#7D6E5D]">7-ELEVEN i珍食 ＆ 全家友善食光</p>
       </div>
       <div class="flex items-center gap-2">
+        <button id="modeToggleBtn" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF7F2] border border-[#D8CBB9] text-[#6B5A49] hover:bg-[#EFE8DF] transition">
+          📡 模式：即時代理
+        </button>
         <button id="refreshBtn" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-[#D8CBB9] text-[#6B5A49] hover:bg-[#F5EFE6] transition flex items-center gap-1">
           <span>🔄</span> 手動刷新
         </button>
@@ -238,7 +241,6 @@
   <script>
     const WORKER_URL = "https://ifood-proxy.koro01128.workers.dev";
 
-    // 可動態排序的附近指標庫（大台北為主，可自由擴充）
     const LANDMARKS = [
       { name: "新莊好市多", lat: 25.0329, lng: 121.4342 },
       { name: "輔仁大學", lat: 25.0357, lng: 121.4323 },
@@ -253,8 +255,66 @@
       { name: "市政府站", lat: 25.0412, lng: 121.5652 }
     ];
 
+    // 示範資料（切換「示範預覽」模式時使用，含完整原價與 7-ELEVEN 8折/65折預告）
+    const DEMO_STORES = [
+      {
+        id: "demo-1",
+        brand: "7-ELEVEN",
+        name: "7-ELEVEN 建安門市",
+        area: "建安街口附近（隱私模式未顯示門牌）",
+        lat: 25.0342,
+        lng: 121.4331,
+        items: [
+          { name: "新極上飯糰-炙燒明太子", category: "飯糰手卷", qty: 2, origPrice: 39 },
+          { name: "經典奮起湖軟骨便當", category: "鮮食便當", qty: 1, origPrice: 89 },
+          { name: "雙倍起司火腿三明治", category: "沙拉輕食", qty: 2, origPrice: 45 },
+          { name: "愛餡大亨-卡士達餐包", category: "麵包甜點", qty: 2, origPrice: 35 }
+        ]
+      },
+      {
+        id: "demo-2",
+        brand: "全家",
+        name: "全家 新莊好市多店",
+        area: "中正路與建國一路口附近（隱私模式未顯示門牌）",
+        lat: 25.0319,
+        lng: 121.4352,
+        items: [
+          { name: "金飯糰-鮭魚鬆", category: "飯糰手卷", qty: 3, origPrice: 35 },
+          { name: "蕃茄肉醬義大利麵", category: "鮮食便當", qty: 1, origPrice: 89 },
+          { name: "匠吐司-新纖麥", category: "麵包甜點", qty: 2, origPrice: 42 },
+          { name: "和風海藻沙拉", category: "沙拉輕食", qty: 1, origPrice: 55 }
+        ]
+      },
+      {
+        id: "demo-3",
+        brand: "7-ELEVEN",
+        name: "7-ELEVEN 輔大捷運門市",
+        area: "中正路周邊（隱私模式未顯示門牌）",
+        lat: 25.0329,
+        lng: 121.4368,
+        items: [
+          { name: "雙醬咖哩雞排飯", category: "鮮食便當", qty: 1, origPrice: 99 },
+          { name: "御飯糰-肉鬆", category: "飯糰手卷", qty: 4, origPrice: 28 },
+          { name: "晨光嚴選吐司", category: "麵包甜點", qty: 2, origPrice: 42 }
+        ]
+      },
+      {
+        id: "demo-4",
+        brand: "全家",
+        name: "全家 後港一路店",
+        area: "後港一路周邊（隱私模式未顯示門牌）",
+        lat: 25.0292,
+        lng: 121.4315,
+        items: [
+          { name: "大滿足麻醬涼麵", category: "鮮食便當", qty: 2, origPrice: 69 },
+          { name: "minimore 抹茶千層蛋糕", category: "麵包甜點", qty: 1, origPrice: 55 }
+        ]
+      }
+    ];
+
     let currentCoords = { lat: 25.0329, lng: 121.4342, label: "新莊好市多（預設）" };
     let fetchedStores = [];
+    let useDemoMode = false;
 
     function haversineKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
@@ -266,7 +326,6 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    // 計算台灣時間 7-11 i珍食折扣與 8 折 ➝ 65 折 倒數分鐘
     function get711DiscountInfo() {
       const now = new Date();
       const parts = new Intl.DateTimeFormat('zh-TW', {
@@ -307,17 +366,15 @@
       }
     }
 
-    // 將全家回傳的商品分類對應到四大篩選類別
     function mapCategory(rawCat = "", itemName = "") {
       const text = `${rawCat} ${itemName}`;
       if (/飯糰|手卷|壽司/.test(text)) return "飯糰手卷";
-      if (/麵包|吐司|甜點|蛋糕|布丁|泡芙|鬆餅/.test(text)) return "麵包甜點";
+      if (/麵包|吐司|甜點|蛋糕|布丁|泡芙|鬆餅|餐包/.test(text)) return "麵包甜點";
       if (/沙拉|輕食|水果|三明治|蔬菜/.test(text)) return "沙拉輕食";
       if (/便當|飯|麵|燴飯|焗烤|丼|粥|湯|主食/.test(text)) return "鮮食便當";
       return "其他";
     }
 
-    // 渲染動態排序的橫向附近地標列
     function renderLandmarks() {
       const bar = document.getElementById("landmarkBar");
       const sorted = LANDMARKS.map(lm => ({
@@ -342,7 +399,6 @@
       }).join("");
     }
 
-    // 解析全家官方 API 回傳結構
     function parseFamilyStores(rawData) {
       const arr = Array.isArray(rawData) ? rawData : (rawData?.data || []);
       return arr.map((store, idx) => {
@@ -353,7 +409,7 @@
               cat.categories.forEach(sub => {
                 if (Array.isArray(sub.products)) {
                   sub.products.forEach(p => {
-                    const origPrice = Number(p.price || p.origPrice || 0) || null;
+                    const origPrice = Number(p.price || p.origPrice || p.Price || 0) || null;
                     items.push({
                       name: p.name || "未提供品名",
                       rawCat: cat.name || "友善食光",
@@ -386,8 +442,7 @@
       });
     }
 
-    // 呼叫 Cloudflare Worker 抓取真實資料
-    async function fetchRealData() {
+    async function loadData() {
       const noteEl = document.getElementById("apiStatusNote");
       const listEl = document.getElementById("storeList");
       const disc711 = get711DiscountInfo();
@@ -395,6 +450,17 @@
 
       renderLandmarks();
       document.getElementById("coordDisplay").textContent = `${currentCoords.lat.toFixed(4)}, ${currentCoords.lng.toFixed(4)}`;
+
+      if (useDemoMode) {
+        fetchedStores = DEMO_STORES.map(s => ({
+          ...s,
+          distance: haversineKm(currentCoords.lat, currentCoords.lng, s.lat, s.lng)
+        }));
+        noteEl.innerHTML = `<strong>資料狀態：</strong> 目前為「<strong>示範預覽模式</strong>」（含 7-ELEVEN 與全家完整原價／特價與 65 折倒數預告）。點右上角按鈕可切回即時代理。`;
+        renderAll();
+        document.getElementById("lastUpdated").textContent = `最後更新：${new Date().toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei' })}（示範預覽）`;
+        return;
+      }
 
       noteEl.innerHTML = `<strong>資料狀態：</strong> 正在透過代理伺服器查詢 <strong>${currentCoords.label}</strong> 附近的即時庫存...`;
       listEl.innerHTML = `<div class="md:col-span-2 card-milk rounded-2xl p-8 text-center text-sm text-[#8A7B6A]">⏳ 正在抓取官方資料中，請稍候...</div>`;
@@ -426,14 +492,13 @@
         renderAll();
       } catch (err) {
         fetchedStores = [];
-        noteEl.innerHTML = `<strong>資料狀態：</strong> 代理伺服器連線失敗（${err.message}）。請確認 Cloudflare Worker 已部署上線。`;
+        noteEl.innerHTML = `<strong>資料狀態：</strong> 代理伺服器連線失敗（${err.message}）。可點右上角切至「示範預覽」查看排版，或確認 Cloudflare Worker 已部署。`;
         renderAll();
       }
 
       document.getElementById("lastUpdated").textContent = `最後更新：${new Date().toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei' })}（背景每 30 分鐘靜默刷新）`;
     }
 
-    // 渲染雷達圖、雷達統計清單與雙欄門市卡片
     function renderAll() {
       const brandVal = document.getElementById("brandFilter").value;
       const catVal = document.getElementById("categoryFilter").value;
@@ -515,7 +580,7 @@
       if (stores.length === 0) {
         listEl.innerHTML = `
           <div class="md:col-span-2 card-milk rounded-2xl p-8 text-center text-sm text-[#8A7B6A]">
-            目前條件下沒有查到即時門市資料，建議調大「搜尋半徑」、切換「全部類別」，或點上方官方連結查看。
+            目前條件下沒有查到門市資料，建議調大「搜尋半徑」、切換「全部類別」，或點上方官方連結查看。
           </div>`;
         return;
       }
@@ -530,23 +595,30 @@
 
         const itemsHtml = store.filteredItems.length > 0
           ? store.filteredItems.map(item => {
-              let priceHtml = `<span class="text-xs font-bold text-[#8C6F56]">剩 ${item.qty} 件</span>`;
+              let priceBlock = "";
               let preview65Html = "";
 
               if (item.origPrice) {
                 const salePrice = Math.round(item.origPrice * rate);
-                priceHtml = `
+                priceBlock = `
                   <div class="text-right shrink-0">
-                    <div class="flex items-center justify-end gap-1.5">
-                      <span class="text-xs line-through text-[#A39586]">$${item.origPrice}</span>
-                      <span class="text-sm font-bold text-[#E11D48]">$${salePrice}</span>
+                    <div class="flex items-baseline justify-end gap-1.5">
+                      <span class="text-[11px] line-through text-[#A39586]">原價 $${item.origPrice}</span>
+                      <span class="text-sm font-bold text-[#E11D48]">特價 $${salePrice}</span>
                     </div>
                   </div>
                 `;
                 if (is711 && disc711.mode === "80") {
                   const price65 = Math.round(item.origPrice * 0.65);
-                  preview65Html = `<div class="text-[11px] text-[#C25E1A] mt-0.5">20:00 後 65折 $${price65}（剩 ${disc711.minsTo65} 分）</div>`;
+                  preview65Html = `<div class="text-[11px] font-medium text-[#C25E1A] mt-0.5">20:00 後 65折 $${price65}（剩 ${disc711.minsTo65} 分）</div>`;
                 }
+              } else {
+                priceBlock = `
+                  <div class="text-right shrink-0">
+                    <div class="text-[10px] text-[#A39586]">原價依現場</div>
+                    <div class="text-xs font-bold text-[#E11D48]">${is711 ? (disc711.mode === '80' ? '特價 8折' : disc711.mode === '65' ? '特價 65折' : '依現場') : '特價 7折'}</div>
+                  </div>
+                `;
               }
 
               return `
@@ -556,7 +628,7 @@
                     <div class="text-[11px] text-[#8A7B6A] mt-0.5">${item.category}・剩餘 ${item.qty} 件</div>
                     ${preview65Html}
                   </div>
-                  ${priceHtml}
+                  ${priceBlock}
                 </div>
               `;
             }).join("")
@@ -600,7 +672,7 @@
       currentCoords = { lat, lng, label };
       document.getElementById("locationStatus").textContent = `已切換至：${label}`;
       document.getElementById("errorBox").classList.add("hidden");
-      fetchRealData();
+      loadData();
     }
 
     function requestLocation() {
@@ -615,7 +687,7 @@
         statusEl.textContent = "此瀏覽器不支援 GPS 定位功能";
         errorDetail.textContent = "請改用 Safari / Chrome，或點擊下方附近地標。";
         errorBox.classList.remove("hidden");
-        fetchRealData();
+        loadData();
         return;
       }
 
@@ -633,7 +705,7 @@
             label: "GPS 目前位置"
           };
           statusEl.textContent = `✅ 定位成功！（誤差約 ${Math.round(pos.coords.accuracy)} 公尺）`;
-          fetchRealData();
+          loadData();
         },
         (err) => {
           btn.disabled = false;
@@ -651,11 +723,17 @@
           statusEl.textContent = "無法取得定位，暫以預設地標查詢";
           errorDetail.textContent = reason;
           errorBox.classList.remove("hidden");
-          fetchRealData();
+          loadData();
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
       );
     }
+
+    document.getElementById("modeToggleBtn").addEventListener("click", () => {
+      useDemoMode = !useDemoMode;
+      document.getElementById("modeToggleBtn").textContent = useDemoMode ? "🧪 模式：示範預覽" : "📡 模式：即時代理";
+      loadData();
+    });
 
     document.getElementById("copySummaryBtn").addEventListener("click", async () => {
       const disc = get711DiscountInfo();
@@ -672,15 +750,14 @@
     });
 
     document.getElementById("locateBtn").addEventListener("click", requestLocation);
-    document.getElementById("refreshBtn").addEventListener("click", fetchRealData);
+    document.getElementById("refreshBtn").addEventListener("click", loadData);
     document.getElementById("brandFilter").addEventListener("change", renderAll);
     document.getElementById("categoryFilter").addEventListener("change", renderAll);
     document.getElementById("radiusFilter").addEventListener("change", renderAll);
     document.getElementById("limitFilter").addEventListener("change", renderAll);
 
-    // 初始載入
     requestLocation();
-    setInterval(fetchRealData, 30 * 60 * 1000);
+    setInterval(loadData, 30 * 60 * 1000);
   </script>
 </body>
 </html>
